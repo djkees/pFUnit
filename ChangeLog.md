@@ -7,6 +7,60 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- `-DBUILD_SHARED_LIBS=ON` with Ninja and MPI no longer fails with "multiple rules generate pfunit.mod".
+
+## [4.23.0] - 2026-12-03
+
+### Removed support
+
+- The support window is now gfortran 14, 15 and 16 and the 3 most
+  recent yearly ifx releases (2024, 2025, 2026); see README.md
+  "Supported compilers".  The policy is shared with gFTL.
+- gfortran 12 and older: configure now fails.  gfortran 13 configures with a
+  warning and will be dropped in the next release.  Use
+  `-DPFUNIT_ALLOW_UNSUPPORTED_COMPILER=ON` to configure anyway.
+- ifort: configure now fails; use ifx.
+
+### Changed
+
+- Update fArgParse to v1.13.1 (gFTL-shared v1.13.0, gFTL v1.18.0); the minimum fArgParse found by `find_package` is now 1.13.0
+- CI now uses the shared reusable workflows in [ci-workflows](https://github.com/Goddard-Fortran-Ecosystem/ci-workflows) (Linux, macOS, Intel, Nvidia build-only, Flang and Windows; see that repo for the current matrix). The scheduled run now also covers Windows.
+
+### Fixed
+
+- Fix `-DBUILD_SHARED_LIBS=ON` builds ("multiple rules generate libfunit.so") by making the `funit`, `pfunit` and `efunit` libraries always static (#602)
+- Build the `Nvidia-Build-Only` CI job in a directory on the large Docker volume, since the runner's root filesystem has only ~100 MB free and the job failed with "No space left on device"
+
+## [4.22.0] - 2026-11-13
+
+### Added
+
+- Add `propagate(message, location)` for exceptions that pass up a call stack (issue #594).  If an exception is pending, `location` is appended to the traceback of the most recent one; otherwise `propagate` throws like `throw`.  Text, XML and TAP output list the traceback when one is present.  Behaviour is unchanged for code that does not call `propagate`.
+- Add `@assertExceptionMatches(pattern)` and `catchMatch(pattern)` to catch the first exception whose message matches a POSIX extended regular expression, searched anywhere in the message (issue #595).  An invalid pattern is reported as a failure.  Not supported on Windows, where it reports a failure saying so.
+
+### Removed
+
+- Remove unused source files that were not part of any build: `src/funit/core/{Core,Arg,Mock}.F90`, `src/funit/core/{CodeUtilities,GeneratedSources,Utilities}.py`, and the stale `src/pfunit/core/{pFUnit,pfunit_main}.F90` copies
+
+## [4.21.0] - 2026-11-10
+
+### Added
+
+- Add `COMMAND_LINE_ARGS` option to `add_pfunit_ctest` to pass extra arguments to the test executable (issue #583)
+
+### Fixed
+
+- Skip the macOS-specific Fortran archive rule overrides for LLVM Flang, since `llvm-ranlib` rejects `-no_warning_for_no_symbols` (issue #581)
+- Fix `add_pfunit_ctest` fallback for `MPIEXEC_NUMPROC_FLAG`, which mistakenly set `MPIEXEC_EXECUTABLE` (issue #584)
+
+## [4.20.2] - 2026-11-10
+
+### Added
+
+- `find_package(PFUNIT)` now warns on Windows when the consumer's `CMAKE_MSVC_RUNTIME_LIBRARY` differs from the one pFUnit was built with
+
+### Fixed
+
 - Corrected several inaccuracies in `README.md`: grammar, table of contents numbering, minimum supported GFortran version, missing `--shuffle`/`--seed` command-line options, a duplicate `-h`/`--help` entry, a stale `PFUNIT-4.0` path in the GNU Make example, and missing entries (`CONTRIBUTING.md`, `cmake/`, `README-INSTALL-DEPRECATED`, `README-RELEASE-CHECKLIST`) in the "What's in the directory?" section
 - Guard REAL32/64/128 assertion test bodies in `Test_AssertEqual_Complex.pf` with `#ifdef _ISO_REAL32`/`_ISO_REAL64`/`_ISO_REAL128` instead of the never-defined `#ifdef _REAL32`/`_REAL64`/`_REAL128`, so this test coverage actually runs; also drop the handful of REAL64/REAL128 "explicit-kind literal expected" cases for which no matching `assertEqual` overload exists (unlike REAL32, whose default-kind coincidence on common platforms happened to mask the same gap), since a same-kind default-real literal immediately above already exercises the same axis (issue #576)
 - Guard REAL32/64/128 assertion test bodies with `#ifdef _ISO_REAL32`/`_ISO_REAL64`/`_ISO_REAL128` instead of the never-defined `#ifdef _REAL32`/`_REAL64`/`_REAL128`, so this test coverage actually runs (issue #574)
