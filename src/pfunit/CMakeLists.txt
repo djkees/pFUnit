@@ -23,6 +23,17 @@ endif()
 
 add_subdirectory (core)
 
+# Compile the 'main' sources once, so the static and shared libraries do not
+# both generate pfunit.mod.
+add_library (pfunit-main OBJECT pFUnit.F90 pfunit_main.F90)
+set_target_properties (pfunit-main PROPERTIES Fortran_MODULE_DIRECTORY ${CMAKE_CURRENT_BINARY_DIR}/mod)
+target_include_directories (pfunit-main PRIVATE
+  ${CMAKE_CURRENT_BINARY_DIR}/mod
+  ${PFUNIT_SOURCE_DIR}/include
+  ${MPI_Fortran_INCLUDE_PATH}
+  )
+target_link_libraries (pfunit-main PRIVATE pfunit-core funit ${MPI_Fortran_LIBRARIES} pfunit-mpi-defines)
+
 foreach(pfunit_target IN LISTS pfunit_targets)
   set_property (TARGET ${pfunit_target} PROPERTY Fortran_MODULE_DIRECTORY ${CMAKE_CURRENT_BINARY_DIR}/mod)
 
@@ -35,7 +46,7 @@ foreach(pfunit_target IN LISTS pfunit_targets)
   )
 
   target_sources (${pfunit_target} PRIVATE $<TARGET_OBJECTS:pfunit-core>)
-  target_sources (${pfunit_target} PRIVATE pFUnit.F90 pfunit_main.F90)
+  target_sources (${pfunit_target} PRIVATE $<TARGET_OBJECTS:pfunit-main>)
   target_link_libraries (${pfunit_target} PUBLIC funit ${MPI_Fortran_LIBRARIES})
   target_link_libraries (${pfunit_target} PRIVATE pfunit-mpi-defines)
 
